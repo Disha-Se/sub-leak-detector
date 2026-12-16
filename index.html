@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubLeak v3 — Subscription & Mandate Intelligence</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121214;
+      --surface-hover: #18181b;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --mint: #10b981;
+      --amber: #f59e0b;
+      --coral: #fb7185;
+      --violet: #a78bfa;
+      --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(#1f1f23 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      line-height: 1.5;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    /* Header & Toolbar */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 1rem; margin-bottom: 1.75rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.65rem; }
+    .logo-dot {
+      width: 12px; height: 12px; border-radius: 3px;
+      background: linear-gradient(135deg, var(--mint), var(--amber));
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+    }
+    h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.84rem; margin: 0.15rem 0 0; }
+
+    .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn-ghost {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 0.45rem 0.8rem; border-radius: 7px; font-size: 0.79rem; font-weight: 500;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;
+      transition: all 0.15s ease;
+    }
+    .btn-ghost:hover { background: var(--surface-hover); border-color: #3f3f46; transform: translateY(-1px); }
+
+    /* KPI & Cash-Flow Grids */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .card {
+      background: var(--surface); padding: 1.2rem; border-radius: 12px;
+      border: 1px solid var(--border); transition: border-color 0.2s ease;
+    }
+    .card:hover { border-color: #3f3f46; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; }
+    .stat-label { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+    .stat-val { font-size: 1.65rem; font-weight: 700; margin-top: 0.3rem; letter-spacing: -0.03em; }
+    .stat-sub { font-size: 0.77rem; color: var(--muted); margin-top: 0.25rem; }
+
+    /* Cashflow Timeline Strip */
+    .timeline-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.25rem;
+    }
+    @media (max-width: 640px) { .timeline-grid { grid-template-columns: 1fr; } }
+    .tf-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.85rem 1.1rem; display: flex; justify-content: space-between; align-items: center;
+    }
+    .tf-label { font-size: 0.78rem; color: var(--muted); }
+    .tf-amt { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+
+    /* Budget Progress Bar */
+    .progress-track {
+      width: 100%; height: 7px; background: #27272a; border-radius: 999px;
+      overflow: hidden; margin-top: 0.6rem;
+    }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease, background 0.3s ease; }
+
+    /* Category Stacked Bar */
+    .cat-bar {
+      display: flex; height: 10px; border-radius: 999px; overflow: hidden;
+      background: #27272a; margin: 0.75rem 0; gap: 2px;
+    }
+    .cat-legend { display: flex; flex-wrap: wrap; gap: 0.85rem; font-size: 0.77rem; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .legend-swatch { width: 8px; height: 8px; border-radius: 2px; }
+
+    /* Trial Kill-Switch Banner */
+    .trials-section { margin-bottom: 1.2rem; }
+    .trial-card {
+      background: linear-gradient(90deg, rgba(251, 113, 133, 0.1), rgba(18, 18, 20, 0.95));
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      border-radius: 10px; padding: 0.85rem 1.1rem; margin-bottom: 0.6rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+    }
+    .trial-actions { display: flex; gap: 0.45rem; }
+    .btn-mini {
+      padding: 0.32rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      text-decoration: none; display: inline-block;
+    }
+    .btn-mini:hover { border-color: #52525b; }
+    .btn-mini.convert { border-color: rgba(16, 185, 129, 0.4); color: var(--mint); }
+    .btn-mini.kill { background: var(--coral); color: #09090b; border: none; }
+
+    /* Alerts */
+    .alerts { margin-bottom: 1.2rem; }
+    .alert-item {
+      background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);
+      color: #fde68a; padding: 0.6rem 0.9rem; border-radius: 8px; margin-bottom: 0.45rem; font-size: 0.83rem;
+    }
+
+    /* Two-Column Forms */
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    h3 { margin: 0 0 0.85rem; font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+    .row-3 { display: grid; grid-template-columns: 1.15fr 0.85fr 1fr; gap: 0.65rem; }
+
+    label.field-lbl { display: block; font-size: 0.73rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input, select {
+      width: 100%; padding: 0.52rem 0.7rem; margin-bottom: 0.65rem;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--mint); }
+
+    .checkbox-row {
+      display: flex; align-items: center; gap: 0.5rem; margin: 0.15rem 0 0.8rem;
+      font-size: 0.82rem; color: var(--muted); cursor: pointer;
+    }
+    .checkbox-row input { width: auto; margin: 0; accent-color: var(--coral); }
+
+    button.primary {
+      width: 100%; padding: 0.62rem; border-radius: 7px; background: var(--text); color: var(--bg);
+      font-weight: 600; font-size: 0.85rem; border: none; cursor: pointer; transition: opacity 0.15s ease;
+    }
+    button.primary:hover { opacity: 0.9; }
+
+    /* CSV/PDF Scan Results */
+    .scan-list { max-height: 270px; overflow-y: auto; margin-top: 0.75rem; }
+    .scan-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+      padding: 0.65rem 0; border-bottom: 1px solid var(--border);
+    }
+    .scan-item:last-child { border-bottom: none; }
+    .hike-tag { display: inline-block; font-size: 0.73rem; color: var(--coral); margin-top: 0.15rem; }
+    .btn-track {
+      padding: 0.35rem 0.7rem; font-size: 0.75rem; font-weight: 600;
+      background: var(--mint); color: #052e16; border: none; border-radius: 6px; cursor: pointer;
+    }
+    .btn-track:disabled { background: #27272a; color: var(--muted); cursor: default; }
+
+    /* Filter Bar & Table */
+    .filter-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.85rem; }
+    .search-box { max-width: 240px; margin-bottom: 0 !important; }
+    .pill {
+      padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.75rem;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer;
+    }
+    .pill.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { text-align: left; padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border); font-size: 0.85rem; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.015); }
+
+    .badge { padding: 0.16rem 0.48rem; border-radius: 5px; font-size: 0.72rem; border: 1px solid var(--border); color: var(--muted); display: inline-block; }
+    .badge.split { border-color: rgba(16, 185, 129, 0.35); color: var(--mint); }
+    .badge.soon { border-color: rgba(251, 113, 133, 0.4); color: var(--coral); }
+    .badge.dormant { border-color: rgba(245, 158, 11, 0.4); color: var(--amber); }
+
+    .action-group { display: flex; gap: 0.35rem; justify-content: flex-end; flex-wrap: wrap; }
+    .del-btn { background: transparent; color: var(--muted); border: none; padding: 0.25rem 0.4rem; cursor: pointer; font-size: 0.76rem; }
+    .del-btn:hover { color: var(--coral); }
+
+    /* Edit Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
+      align-items: center; justify-content: center; padding: 1rem; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.4rem; width: 100%; max-width: 480px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <div>
+          <h1>SubLeak</h1>
+          <p class="subtitle">Subscription intelligence, UPI/card mandate radar & trial kill-switch.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn-ghost" onclick="runReminderCheck()">Check Renewals</button>
+        <a class="btn-ghost" href="/api/export/calendar.ics">Sync Calendar (.ics)</a>
+        <a class="btn-ghost" href="/api/export/backup.json">Backup JSON</a>
+        <label class="btn-ghost" style="margin:0;">
+          Restore JSON
+          <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="restoreBackup(this)" />
+        </label>
+      </div>
+    </header>
+
+    <div id="reminderStatus"></div>
+
+    <!-- KPI Cards -->
+    <div class="stats">
+      <div class="card">
+        <div class="stat-top">
+          <span class="stat-label">Your Monthly Share</span>
+        </div>
+        <div class="stat-val" id="monthlyBurn">₹0</div>
+        <div class="stat-sub" id="yearlyBurnSub">₹0 projected / year</div>
+      </div>
+
+      <div class="card">
+        <div class="stat-top">
+          <span class="stat-label">Monthly Budget Cap</span>
+          <button class="btn-mini" onclick="editBudget()">Edit Cap</button>
+        </div>
+        <div class="stat-val" id="budgetCap">₹2,500</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="budgetBar" style="width: 0%; background: var(--mint);"></div>
+        </div>
+        <div class="stat-sub" id="budgetPctText">0% used</div>
+      </div>
+
+      <div class="card">
+        <div class="stat-top">
+          <span class="stat-label">Active Plans / Trials</span>
+        </div>
+        <div class="stat-val" id="activeCount">0 / 0</div>
+        <div class="stat-sub" id="fxSub">Live FX normalized to INR</div>
+      </div>
+    </div>
+
+    <!-- 7 / 30 / 90-Day Cash-Flow Timeline -->
+    <div class="timeline-grid">
+      <div class="tf-box">
+        <span class="tf-label">Due Next 7 Days</span>
+        <span class="tf-amt" id="cf7d">₹0</span>
+      </div>
+      <div class="tf-box">
+        <span class="tf-label">Due Next 30 Days</span>
+        <span class="tf-amt" id="cf30d">₹0</span>
+      </div>
+      <div class="tf-box">
+        <span class="tf-label">Projected Next 90 Days</span>
+        <span class="tf-amt" id="cf90d">₹0</span>
+      </div>
+    </div>
+
+    <!-- Category Breakdown Bar -->
+    <div class="card" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem;">
+      <div class="stat-top">
+        <span class="stat-label">Spend by Category</span>
+        <span class="stat-sub" style="margin:0;" id="topCatLabel">No active spend</span>
+      </div>
+      <div class="cat-bar" id="catBar"></div>
+      <div class="cat-legend" id="catLegend"></div>
+    </div>
+
+    <!-- Free Trial Kill-Switch Section -->
+    <div class="trials-section" id="trialsBox"></div>
+
+    <!-- Leak & Dormancy Alerts -->
+    <div class="alerts" id="alertsBox"></div>
+
+    <!-- Forms Grid -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>Add Subscription or Trial</h3>
+        <form id="subForm">
+          <div class="row-2">
+            <div>
+              <label class="field-lbl">Service Name</label>
+              <input type="text" id="name" placeholder="e.g., ChatGPT Plus, Netflix" required />
+            </div>
+            <div>
+              <label class="field-lbl">Category</label>
+              <select id="category">
+                <option value="Entertainment">Entertainment</option>
+                <option value="Music">Music</option>
+                <option value="Productivity">Productivity / AI</option>
+                <option value="Cloud Storage">Cloud Storage</option>
+                <option value="Fitness">Fitness</option>
+                <option value="General">General</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-3">
+            <div>
+              <label class="field-lbl">Full Plan Cost</label>
+              <input type="number" step="0.01" id="amount" placeholder="649" required />
+            </div>
+            <div>
+              <label class="field-lbl">Currency</label>
+              <select id="currency">
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl">Billing Cycle</label>
+              <select id="cycle">
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-3">
+            <div>
+              <label class="field-lbl">Next Renewal / End</label>
+              <input type="date" id="next_renewal" required />
+            </div>
+            <div>
+              <label class="field-lbl">Split Ways</label>
+              <input type="number" id="split_ways" min="1" max="20" value="1" required />
+            </div>
+            <div>
+              <label class="field-lbl">Payment Mandate</label>
+              <select id="payment_method">
+                <option value="UPI AutoPay">UPI AutoPay</option>
+                <option value="Credit Card">Credit Card</option>
+                <option value="Debit Card">Debit Card</option>
+                <option value="Apple App Store">Apple App Store</option>
+                <option value="Google Play">Google Play</option>
+                <option value="NetBanking">NetBanking</option>
+              </select>
+            </div>
+          </div>
+
+          <input type="text" id="notes" placeholder="Optional note (e.g., HDFC card ending 4412, or shared with Vedant)" />
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="is_trial" />
+            <span>This is a Free Trial (enable kill-switch countdown)</span>
+          </label>
+
+          <button type="submit" class="primary">Save Plan</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Smart Statement Scanner (CSV / PDF)</h3>
+        <p style="font-size: 0.81rem; color: var(--muted); margin-top: 0;">
+          Upload a bank/card <code>.csv</code> or <code>.pdf</code> statement to detect recurring charges and price hikes.
+        </p>
+        <input type="file" id="statementFile" accept=".csv,.pdf" />
+        <input type="password" id="pdfPassword" placeholder="PDF Password (leave blank if none)" />
+        <button type="button" class="primary" onclick="uploadStatement()">Scan Statement</button>
+        <div class="scan-list" id="scanResults"></div>
+      </div>
+    </div>
+
+    <!-- Active Subscriptions Table -->
+    <div class="card">
+      <h3>
+        <span>Active Paid Plans</span>
+      </h3>
+      <div class="filter-bar">
+        <input type="text" id="searchInput" class="search-box" placeholder="Search service or mandate..." oninput="renderTable()" />
+        <button class="pill active" onclick="setCatFilter('ALL', this)">All</button>
+        <button class="pill" onclick="setCatFilter('Entertainment', this)">Entertainment</button>
+        <button class="pill" onclick="setCatFilter('Productivity', this)">Productivity</button>
+        <button class="pill" onclick="setCatFilter('Music', this)">Music</button>
+        <button class="pill" onclick="setCatFilter('Cloud Storage', this)">Cloud</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Service & Mandate</th>
+              <th>Category</th>
+              <th>Billed</th>
+              <th>Your Share</th>
+              <th>Renewal & Usage</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="subTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Subscription Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <h3>Edit Subscription</h3>
+      <form id="editForm">
+        <input type="hidden" id="edit_id" />
+        <div class="row-2">
+          <div>
+            <label class="field-lbl">Service Name</label>
+            <input type="text" id="edit_name" required />
+          </div>
+          <div>
+            <label class="field-lbl">Category</label>
+            <select id="edit_category">
+              <option value="Entertainment">Entertainment</option>
+              <option value="Music">Music</option>
+              <option value="Productivity">Productivity / AI</option>
+              <option value="Cloud Storage">Cloud Storage</option>
+              <option value="Fitness">Fitness</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-3">
+          <div>
+            <label class="field-lbl">Amount</label>
+            <input type="number" step="0.01" id="edit_amount" required />
+          </div>
+          <div>
+            <label class="field-lbl">Currency</label>
+            <select id="edit_currency">
+              <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl">Cycle</label>
+            <select id="edit_cycle">
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-3">
+          <div>
+            <label class="field-lbl">Next Renewal</label>
+            <input type="date" id="edit_next_renewal" required />
+          </div>
+          <div>
+            <label class="field-lbl">Split Ways</label>
+            <input type="number" id="edit_split_ways" min="1" max="20" required />
+          </div>
+          <div>
+            <label class="field-lbl">Mandate</label>
+            <select id="edit_payment_method">
+              <option value="UPI AutoPay">UPI AutoPay</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="Apple App Store">Apple App Store</option>
+              <option value="Google Play">Google Play</option>
+              <option value="NetBanking">NetBanking</option>
+            </select>
+          </div>
+        </div>
+        <label class="field-lbl">Notes</label>
+        <input type="text" id="edit_notes" />
+        <div style="display:flex; gap:0.6rem; margin-top:0.5rem;">
+          <button type="button" class="btn-ghost" style="flex:1; justify-content:center;" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="primary" style="flex:1;">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const CAT_COLORS = ["#10b981", "#38bdf8", "#a78bfa", "#f59e0b", "#fb7185", "#94a3b8"];
+    let allSubscriptions = [];
+    let lastScannedItems = [];
+    let currentBudget = 2500;
+    let activeCatFilter = "ALL";
+
+    async function loadDashboard() {
+      const res = await fetch("/api/subscriptions");
+      const data = await res.json();
+      currentBudget = data.budget_inr;
+      allSubscriptions = data.subscriptions;
+
+      document.getElementById("monthlyBurn").textContent = `₹${data.monthly_burn_inr.toLocaleString()}`;
+      document.getElementById("yearlyBurnSub").textContent = `₹${data.yearly_burn_inr.toLocaleString()} projected / year`;
+      document.getElementById("budgetCap").textContent = `₹${data.budget_inr.toLocaleString()}`;
+      document.getElementById("fxSub").textContent = `1 USD = ₹${data.fx_rates.USD} · 1 EUR = ₹${data.fx_rates.EUR}`;
+
+      // Cashflow timeline
+      document.getElementById("cf7d").textContent = `₹${data.cashflow.next_7d.toLocaleString()}`;
+      document.getElementById("cf30d").textContent = `₹${data.cashflow.next_30d.toLocaleString()}`;
+      document.getElementById("cf90d").textContent = `₹${data.cashflow.next_90d.toLocaleString()}`;
+
+      const paidPlans = data.subscriptions.filter(s => !s.is_trial);
+      document.getElementById("activeCount").textContent = `${paidPlans.length} / ${data.trials.length}`;
+
+      // Budget progress bar
+      const pct = Math.min(100, data.budget_pct);
+      const bar = document.getElementById("budgetBar");
+      bar.style.width = `${pct}%`;
+      bar.style.background = data.budget_pct > 100 ? "var(--coral)" : data.budget_pct > 80 ? "var(--amber)" : "var(--mint)";
+      document.getElementById("budgetPctText").textContent = `${data.budget_pct}% of monthly limit`;
+
+      // Category breakdown bar
+      const catBar = document.getElementById("catBar");
+      const catLegend = document.getElementById("catLegend");
+      if (!data.category_breakdown.length) {
+        catBar.innerHTML = "";
+        catLegend.innerHTML = `<span style="color:var(--muted)">Add paid subscriptions to visualize category breakdown.</span>`;
+        document.getElementById("topCatLabel").textContent = "No active spend";
+      } else {
+        document.getElementById("topCatLabel").textContent =
+          `Top: ${data.category_breakdown[0].category} (${data.category_breakdown[0].pct}%)`;
+        catBar.innerHTML = data.category_breakdown.map((c, i) => `
+          <div style="width:${c.pct}%; background:${CAT_COLORS[i % CAT_COLORS.length]};" title="${c.category}: ₹${c.monthly_inr}/mo (${c.pct}%)"></div>
+        `).join("");
+        catLegend.innerHTML = data.category_breakdown.map((c, i) => `
+          <span class="legend-item">
+            <span class="legend-swatch" style="background:${CAT_COLORS[i % CAT_COLORS.length]};"></span>
+            ${c.category} · ₹${c.monthly_inr} (${c.pct}%)
+          </span>
+        `).join("");
+      }
+
+      // Free Trials Kill-Switch Cards
+      const trialsBox = document.getElementById("trialsBox");
+      trialsBox.innerHTML = data.trials.map(t => `
+        <div class="trial-card">
+          <div>
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--coral); font-weight: 700;">
+              Free Trial Kill-Switch · ${t.days_left >= 0 ? `${t.days_left} day(s) left` : "Expired"} · ${t.payment_method}
+            </div>
+            <div style="font-size: 0.94rem; font-weight: 600; margin-top: 0.15rem;">
+              ${t.name} — converts to ${t.symbol}${t.amount}/${t.cycle === "monthly" ? "mo" : "yr"} on ${t.next_renewal}
+            </div>
+          </div>
+          <div class="trial-actions">
+            ${t.cancel_url ? `<a class="btn-mini" href="${t.cancel_url}" target="_blank" rel="noopener">Cancel Link ↗</a>` : ""}
+            <button class="btn-mini convert" onclick="convertTrial(${t.id})">Keep & Convert</button>
+            <button class="btn-mini kill" onclick="deleteSub(${t.id})">Remove Trial</button>
+          </div>
+        </div>
+      `).join("");
+
+      // Alerts
+      document.getElementById("alertsBox").innerHTML = data.alerts
+        .map(a => `<div class="alert-item">${a}</div>`)
+        .join("");
+
+      renderTable();
+    }
+
+    function setCatFilter(cat, btn) {
+      activeCatFilter = cat;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      let paidPlans = allSubscriptions.filter(s => !s.is_trial);
+
+      if (activeCatFilter !== "ALL") {
+        paidPlans = paidPlans.filter(s => s.category.toLowerCase() === activeCatFilter.toLowerCase());
+      }
+      if (q) {
+        paidPlans = paidPlans.filter(s =>
+          s.name.toLowerCase().includes(q) ||
+          s.payment_method.toLowerCase().includes(q) ||
+          (s.notes && s.notes.toLowerCase().includes(q))
+        );
+      }
+
+      const tbody = document.getElementById("subTable");
+      if (!paidPlans.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color: var(--muted); text-align: center; padding: 1.5rem;">No matching subscriptions found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = paidPlans.map(s => `
+        <tr>
+          <td>
+            <div>
+              <strong>${s.name}</strong>
+              ${s.split_ways > 1 ? `<span class="badge split" style="margin-left:0.3rem;">Split ${s.split_ways}x</span>` : ""}
+            </div>
+            <div style="font-size:0.74rem; color:var(--muted); margin-top:0.15rem;">
+              ${s.payment_method}${s.notes ? ` · ${s.notes}` : ""}
+            </div>
+          </td>
+          <td><span class="badge">${s.category}</span></td>
+          <td>${s.symbol}${s.amount} / ${s.cycle === "monthly" ? "mo" : "yr"}</td>
+          <td><strong>₹${s.monthly_equiv_inr}/mo</strong></td>
+          <td>
+            <div>
+              ${s.next_renewal}
+              ${s.days_left <= 7 ? `<span class="badge soon">${s.days_left}d</span>` : ""}
+            </div>
+            <div style="font-size:0.72rem; color:var(--muted); margin-top:0.15rem;">
+              ${s.days_unused !== null ? (s.days_unused >= 30 ? `<span class="badge dormant">Unused ${s.days_unused}d</span>` : `Used ${s.days_unused === 0 ? "today" : s.days_unused + "d ago"}`) : ""}
+            </div>
+          </td>
+          <td>
+            <div class="action-group">
+              <button class="btn-mini" title="Log usage today" onclick="markUsed(${s.id})">Used</button>
+              <button class="btn-mini convert" title="Advance renewal by 1 cycle" onclick="markRenewed(${s.id})">Renewed</button>
+              <button class="btn-mini" onclick="openEditModal(${s.id})">Edit</button>
+              ${s.cancel_url ? `<a class="btn-mini" href="${s.cancel_url}" target="_blank" rel="noopener">Manage ↗</a>` : ""}
+              <button class="del-btn" onclick="deleteSub(${s.id})">✕</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("subForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("name").value,
+        amount: parseFloat(document.getElementById("amount").value),
+        currency: document.getElementById("currency").value,
+        cycle: document.getElementById("cycle").value,
+        category: document.getElementById("category").value,
+        next_renewal: document.getElementById("next_renewal").value,
+        split_ways: parseInt(document.getElementById("split_ways").value, 10) || 1,
+        payment_method: document.getElementById("payment_method").value,
+        notes: document.getElementById("notes").value,
+        is_trial: document.getElementById("is_trial").checked,
+      };
+
+      await fetch("/api/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      e.target.reset();
+      document.getElementById("split_ways").value = "1";
+      loadDashboard();
+    });
+
+    function openEditModal(id) {
+      const sub = allSubscriptions.find(s => s.id === id);
+      if (!sub) return;
+      document.getElementById("edit_id").value = sub.id;
+      document.getElementById("edit_name").value = sub.name;
+      document.getElementById("edit_category").value = sub.category;
+      document.getElementById("edit_amount").value = sub.amount;
+      document.getElementById("edit_currency").value = sub.currency;
+      document.getElementById("edit_cycle").value = sub.cycle;
+      document.getElementById("edit_next_renewal").value = sub.next_renewal;
+      document.getElementById("edit_split_ways").value = sub.split_ways;
+      document.getElementById("edit_payment_method").value = sub.payment_method;
+      document.getElementById("edit_notes").value = sub.notes || "";
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.remove("open");
+    }
+
+    document.getElementById("editForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("edit_id").value;
+      const payload = {
+        name: document.getElementById("edit_name").value,
+        category: document.getElementById("edit_category").value,
+        amount: parseFloat(document.getElementById("edit_amount").value),
+        currency: document.getElementById("edit_currency").value,
+        cycle: document.getElementById("edit_cycle").value,
+        next_renewal: document.getElementById("edit_next_renewal").value,
+        split_ways: parseInt(document.getElementById("edit_split_ways").value, 10) || 1,
+        payment_method: document.getElementById("edit_payment_method").value,
+        notes: document.getElementById("edit_notes").value,
+        is_trial: false,
+      };
+      await fetch(`/api/subscriptions/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      closeEditModal();
+      loadDashboard();
+    });
+
+    async function markUsed(id) {
+      await fetch(`/api/subscriptions/${id}/used`, { method: "PATCH" });
+      loadDashboard();
+    }
+
+    async function markRenewed(id) {
+      await fetch(`/api/subscriptions/${id}/renew`, { method: "PATCH" });
+      loadDashboard();
+    }
+
+    async function editBudget() {
+      const val = prompt("Enter your monthly subscription budget cap (in INR):", currentBudget);
+      if (!val || isNaN(val) || Number(val) <= 0) return;
+      await fetch("/api/settings/budget", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ monthly_budget_inr: parseFloat(val) }),
+      });
+      loadDashboard();
+    }
+
+    async function convertTrial(id) {
+      await fetch(`/api/subscriptions/${id}/convert-trial`, { method: "PATCH" });
+      loadDashboard();
+    }
+
+    async function deleteSub(id) {
+      await fetch(`/api/subscriptions/${id}`, { method: "DELETE" });
+      loadDashboard();
+    }
+
+    async function uploadStatement() {
+      const fileInput = document.getElementById("statementFile");
+      if (!fileInput.files.length) return alert("Select a .csv or .pdf file first.");
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      const pwd = document.getElementById("pdfPassword").value;
+      if (pwd) formData.append("pdf_password", pwd);
+
+      const res = await fetch("/api/scan-statement", { method: "POST", body: formData });
+      const data = await res.json();
+      const box = document.getElementById("scanResults");
+
+      if (!res.ok) {
+        box.innerHTML = `<p style="color: var(--coral); font-size: 0.83rem;">${data.detail}</p>`;
+        return;
+      }
+
+      lastScannedItems = data.detected;
+      if (!lastScannedItems.length) {
+        box.innerHTML = `<p style="color: var(--muted); font-size: 0.83rem;">No recurring subscriptions detected.</p>`;
+        return;
+      }
+
+      box.innerHTML = lastScannedItems.map((d, idx) => `
+        <div class="scan-item">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 600;">${d.merchant} · ₹${d.latest_amount}/mo</div>
+            <div style="font-size: 0.73rem; color: var(--muted);">${d.suggested_category} · ${d.occurrences} charge(s)</div>
+            ${d.price_hike ? `<div class="hike-tag">↑ ${d.price_hike}</div>` : ""}
+          </div>
+          <button class="btn-track" id="track-btn-${idx}" onclick="importDetected(${idx})">+ Track</button>
+        </div>
+      `).join("");
+    }
+
+    async function importDetected(idx) {
+      const item = lastScannedItems[idx];
+      if (!item) return;
+
+      const btn = document.getElementById(`track-btn-${idx}`);
+      btn.disabled = true;
+      btn.textContent = "Tracked";
+
+      await fetch("/api/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: item.merchant,
+          amount: item.latest_amount,
+          currency: "INR",
+          cycle: "monthly",
+          category: item.suggested_category,
+          next_renewal: item.suggested_renewal,
+          split_ways: 1,
+          payment_method: "UPI AutoPay",
+          is_trial: false,
+        }),
+      });
+      loadDashboard();
+    }
+
+    async function runReminderCheck() {
+      const res = await fetch("/api/reminders/test", { method: "POST" });
+      const data = await res.json();
+      const box = document.getElementById("reminderStatus");
+
+      if (!data.reminders.length) {
+        box.innerHTML = `<div class="alert-item" style="border-color: var(--border); background: var(--surface); color: var(--muted);">Reminder check ran (${data.checked_at}): No subscriptions or trials due in the next 3 days.</div>`;
+      } else {
+        box.innerHTML = data.reminders.map(r => `<div class="alert-item">${r}</div>`).join("");
+      }
+    }
+
+    async function restoreBackup(input) {
+      if (!input.files.length) return;
+      const formData = new FormData();
+      formData.append("file", input.files[0]);
+      const res = await fetch("/api/import/backup", { method: "POST", body: formData });
+      if (res.ok) {
+        loadDashboard();
+      } else {
+        alert("Could not restore JSON backup.");
+      }
+      input.value = "";
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
