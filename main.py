@@ -716,10 +716,11 @@ async def scan_statement(
 
     return {"detected": candidates}
 
+from pathlib import Path
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+BASE_DIR = Path(__file__).resolve().parent
 
 
 @app.get("/")
 def serve_home():
-    return FileResponse("static/index.html")
+    return FileResponse(str(BASE_DIR / "index.html"))
